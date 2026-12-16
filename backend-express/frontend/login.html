@@ -1,0 +1,41 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <link rel="stylesheet" href="estils.css">
+    <script src="login.js" defer></script>
+</head>
+<body>
+
+    <h1>Notas del instituto</h1>
+
+    <form id="formulariLogin" method="post">
+
+        <label for="email">Email</label>
+        <input
+            type="email"
+            name="email"
+            id="email"
+            placeholder="example@example.com"
+            required
+        >
+
+        <label for="contrasenya">Contrasenya</label>
+        <input
+            type="password"
+            name="password"
+            id="contrasenya"
+            required
+        >
+
+        <button type="submit">Login</button>
+
+        <p id="missatgeError"></p>
+
+    </form>
+
+</body>
+</html>
