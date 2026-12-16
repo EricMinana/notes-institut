@@ -1,95 +1,72 @@
+const formulari = document.querySelector("#formulariNota");
 const selectAlumne = document.querySelector("#alumne");
-const llistaModuls = document.querySelector("#llistaModuls");
+const selectModul = document.querySelector("#modul");
+const inputValor = document.querySelector("#valor");
+const inputComentari = document.querySelector("#comentari");
 
-// Modulos que imparte el profesor
-let moduls = [];
-
+// Rellena los desplegables de alumnos y modulos
 async function carregarPagina() {
     try {
-        if (!await comprovarUsuari("professor")) return;
+        await comprovarUsuari("professor");
 
-        moduls = await peticio("/api/moduls");
-        const alumnes = await peticio("/api/notes/me/alumnes");
+        const respostaAlumnes = await fetch(API + "/api/notes/me/alumnes", { credentials: "include" });
+        const alumnes = await respostaAlumnes.json();
 
         for (const alumne of alumnes) {
-            const opcio = document.createElement("option");
-            opcio.value = alumne.id;
-            opcio.textContent = alumne.nom;
-            selectAlumne.appendChild(opcio);
+            selectAlumne.add(new Option(alumne.nom, alumne.id));
         }
 
-        if (alumnes.length === 0) {
-            missatge.textContent = "No tienes alumnos asignados.";
-        } else {
-            await mostrarNotes();
+        const respostaModuls = await fetch(API + "/api/moduls", { credentials: "include" });
+        const moduls = await respostaModuls.json();
+
+        for (const modul of moduls) {
+            selectModul.add(new Option(modul.nom, modul.id));
         }
+
+        await mostrarNota();
     } catch (error) {
-        missatge.textContent = "Error: " + error.message;
+        missatge.textContent = "No se han podido cargar los datos.";
     }
 }
 
-// Muestra un formulario por cada modulo para el alumno elegido
-async function mostrarNotes() {
-    const alumneId = selectAlumne.value;
-    const notes = await peticio("/api/notes/alumnes/" + alumneId);
-
-    llistaModuls.innerHTML = "";
-
-    for (const modul of moduls) {
-        const nota = notes.find(n => n.modulId === modul.id);
-
-        const formulari = document.createElement("form");
-        const titol = document.createElement("h2");
-        titol.textContent = modul.codi + " - " + modul.nom;
-
-        const valor = document.createElement("input");
-        valor.type = "number";
-        valor.min = 0;
-        valor.max = 10;
-        valor.step = 0.01;
-        valor.required = true;
-        valor.placeholder = "Nota (0-10)";
-
-        const comentari = document.createElement("textarea");
-        comentari.maxLength = 500;
-        comentari.placeholder = "Comentario";
-
-        // Si ya tiene nota la ponemos en los campos
-        if (nota) {
-            valor.value = nota.valor;
-            comentari.value = nota.comentari;
-        }
-
-        const boto = document.createElement("button");
-        boto.textContent = "Guardar";
-
-        formulari.append(titol, valor, comentari, boto);
-        llistaModuls.appendChild(formulari);
-
-        formulari.addEventListener("submit", async (event) => {
-            event.preventDefault();
-
-            try {
-                await peticio("/api/notes/alumnes/" + alumneId + "/moduls/" + modul.id, {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ valor: valor.value, comentari: comentari.value })
-                });
-                missatge.textContent = "Nota de " + modul.codi + " guardada.";
-            } catch (error) {
-                missatge.textContent = "Error: " + error.message;
-            }
-        });
-    }
-}
-
-selectAlumne.addEventListener("change", async () => {
+// Pone en el formulario la nota que ya tiene el alumno
+async function mostrarNota() {
+    inputValor.value = "";
+    inputComentari.value = "";
     missatge.textContent = "";
-    try {
-        await mostrarNotes();
-    } catch (error) {
-        llistaModuls.innerHTML = "";
-        missatge.textContent = "Error: " + error.message;
+
+    const resposta = await fetch(API + "/api/notes/alumnes/" + selectAlumne.value, { credentials: "include" });
+    const notes = await resposta.json();
+
+    for (const nota of notes) {
+        if (nota.modulId == selectModul.value) {
+            inputValor.value = nota.valor;
+            inputComentari.value = nota.comentari;
+        }
+    }
+}
+
+selectAlumne.addEventListener("change", mostrarNota);
+selectModul.addEventListener("change", mostrarNota);
+
+// Guardar la nota
+formulari.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const ruta = "/api/notes/alumnes/" + selectAlumne.value + "/moduls/" + selectModul.value;
+
+    const resposta = await fetch(API + ruta, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ valor: inputValor.value, comentari: inputComentari.value })
+    });
+    const resultat = await resposta.json();
+
+    if (resposta.ok) {
+        missatge.textContent = "Nota guardada.";
+    } else {
+        missatge.textContent = resultat.error;
     }
 });
 

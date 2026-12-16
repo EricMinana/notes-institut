@@ -2,34 +2,32 @@ const llistaModuls = document.querySelector("#llistaModuls");
 
 async function carregarNotes() {
     try {
-        if (!await comprovarUsuari("alumne")) return;
+        await comprovarUsuari("alumne");
 
-        // Pedimos los modulos y las notas por separado
-        const moduls = await peticio("/api/moduls");
-        const notes = await peticio("/api/notes/me");
+        const respostaModuls = await fetch(API + "/api/moduls", { credentials: "include" });
+        const moduls = await respostaModuls.json();
 
-        if (moduls.length === 0) {
-            missatge.textContent = "No estás matriculado en ningún módulo.";
-        }
+        const respostaNotes = await fetch(API + "/api/notes/me", { credentials: "include" });
+        const notes = await respostaNotes.json();
 
         for (const modul of moduls) {
-            // Buscamos la nota de este modulo (puede que aun no tenga)
-            const nota = notes.find(n => n.modulId === modul.id);
+            let textNota = "Sin evaluar";
+            let textComentari = "-";
+
+            // Buscamos si este modulo tiene nota
+            for (const nota of notes) {
+                if (nota.modulId === modul.id) {
+                    textNota = nota.valor;
+                    textComentari = nota.comentari;
+                }
+            }
 
             const caixa = document.createElement("div");
-            const titol = document.createElement("h2");
-            const valor = document.createElement("p");
-            const comentari = document.createElement("p");
-
-            titol.textContent = modul.codi + " - " + modul.nom;
-            valor.textContent = "Nota: " + (nota ? nota.valor : "Sin evaluar");
-            comentari.textContent = "Comentario: " + (nota && nota.comentari ? nota.comentari : "-");
-
-            caixa.append(titol, valor, comentari);
+            caixa.innerText = modul.nom + "\nNota: " + textNota + "\nComentario: " + textComentari;
             llistaModuls.appendChild(caixa);
         }
     } catch (error) {
-        missatge.textContent = "Error: " + error.message;
+        missatge.textContent = "No se han podido cargar las notas.";
     }
 }
 

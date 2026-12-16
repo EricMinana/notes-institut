@@ -33,3 +33,9 @@ button {
 #missatge, #missatgeError {
     font-weight: bold;
 }
+
+#formulariNota {
+    background-color: white;
+    padding: 15px;
+    border-radius: 8px;
+}
